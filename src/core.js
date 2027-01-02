@@ -2,7 +2,8 @@ const CORE = function () {
   // 카드 알림·직접 입력에서 쓰는 분류. 배달은 따로 관리하려고 식비와 나눠 둡니다.
   const CATS = ['식비', '카페/간식', '배달', '쇼핑', '구독', '교통', '주거/공과금', '의료', '기타'];
   const INCOME = '수입';
-  const METHODS = ['카드', '현금', '이체', '페이'];
+  const PICKS = ['토스', '국민', '현금', '이체']; // 입력 창에서 고르는 결제수단
+  const METHODS = PICKS.concat('카드', '페이'); // 예전 기록에 남은 값까지
   const DEFAULTS = { budget: 100000, startDay: 1, catBudgets: {}, updatedAt: 0 };
   const DUP_MS = 5 * 60 * 1000;
   const BOOKS = ['entries', 'rules', 'fixed', 'wishes'];
@@ -49,6 +50,14 @@ const CORE = function () {
       .replace(/\d{4}[- *]+[\d*]{4}[- *]+[\d*]{4}[- *]+\d{3,4}/g, '[번호 삭제]')
       .replace(/(?<![\d,])(?!\d{4}-\d{1,2}-\d{1,2}(?!\d))\d{2,6}-\d{2,6}-\d{2,8}(?:-\d{1,6})?/g, '[번호 삭제]')
       .replace(/(?<![\d,])\d{10,19}(?![\d,])/g, '[번호 삭제]');
+  }
+
+  // 무엇으로 냈는지: 직접 고른 값이 먼저, 없으면 카드 알림에 적힌 이름으로 구분
+  function source(e) {
+    if (PICKS.includes(e.method)) return e.method;
+    if (/토스/.test(e.card || '')) return '토스';
+    if (/KB|국민/i.test(e.card || '')) return '국민';
+    return e.method || '';
   }
 
   // ── 기간과 예산 ──
@@ -268,7 +277,8 @@ const CORE = function () {
       break;
     }
     let method = '';
-    cut(/\s(체크카드|신용카드|카드|현금|계좌이체|이체|네이버페이|카카오페이|토스페이|삼성페이|애플페이|페이)(?:로|으로)?(?=\s)/, (m) => {
+    cut(/\s(토스뱅크|토스|국민은행|국민|KB)\s?(?:체크|신용)?(?:카드)?(?:로|으로)?(?=\s)/i, (m) => { method = /토스/.test(m[1]) ? '토스' : '국민'; });
+    if (!method) cut(/\s(체크카드|신용카드|카드|현금|계좌이체|이체|네이버페이|카카오페이|토스페이|삼성페이|애플페이|페이)(?:로|으로)?(?=\s)/, (m) => {
       method = /카드/.test(m[1]) ? '카드' : /현금/.test(m[1]) ? '현금' : /이체/.test(m[1]) ? '이체' : '페이';
     });
     const memo = t.replace(/\s+/g, ' ').replace(/^[\s,+·-]+|[\s,+·-]+$/g, '').slice(0, 40);
@@ -441,7 +451,7 @@ const CORE = function () {
       if (/^[=+@-]/.test(x) && !/^-?\d+$/.test(x)) x = "'" + x; // 엑셀에서 수식으로 실행되지 않게
       return /[",\n\r]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x;
     };
-    const rows = live(s).map((e) => [ymd(e.at), hm(e.at), e.kind === 'income' ? '수입' : e.amount < 0 ? '취소' : '지출', e.amount, e.cat, e.merchant, e.memo, e.method || '', e.id]);
+    const rows = live(s).map((e) => [ymd(e.at), hm(e.at), e.kind === 'income' ? '수입' : e.amount < 0 ? '취소' : '지출', e.amount, e.cat, e.merchant, e.memo, source(e), e.id]);
     return '\ufeff' + [HEAD].concat(rows).map((r) => r.map(cell).join(',')).join('\r\n');
   }
   function toJSON(s, now) {
@@ -531,5 +541,5 @@ const CORE = function () {
     return res;
   }
 
-  return { CATS, INCOME, METHODS, DEFAULTS, blank, merge, apply, newId, won, norm, scrub, period, counts, summary, alerts, fixedState, report, detail, scenarios, label, isPay, guess, say, fromQuery, mask, parse, ingest, original, learn, buttons, act, newWish, wishes, wishButtons, ymd, hm, toCSV, toJSON, importText };
+  return { CATS, INCOME, METHODS, DEFAULTS, blank, merge, apply, newId, won, norm, scrub, period, counts, summary, alerts, fixedState, report, detail, scenarios, label, isPay, guess, say, fromQuery, mask, parse, ingest, original, source, PICKS, learn, buttons, act, newWish, wishes, wishButtons, ymd, hm, toCSV, toJSON, importText };
 };

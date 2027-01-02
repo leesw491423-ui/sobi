@@ -56,6 +56,10 @@ A.deepEqual((x=>[x.merchant,x.cat,x.status,x.amount])(kb(h+'일시불 우아한�
 A.equal(kb(h+'3개월 쿠팡 승인').cat,'쇼핑');A.equal(kb(h+'쿠팡 승인취소').kind,'cancel');A.equal(kb(h+'쿠팡 취소').kind,'cancel');A.equal(kb(h+'쿠팡 승인거절'),undefined);A.equal(kb(h+'(주)할인마트 승인 누적 50,000원').merchant,'할인마트');
 A.equal(C.ymd(kb('KB국민카드 1*2* 12/31 23:59 500원 쿠팡 승인',+new Date(2027,0,1,0,1)).at),'2026-12-31');A.equal(kb('KB국민카드 1*2* 01/01 10:00 500원 쿠팡 승인').at,N);A.equal(kb('이벤트 최대 5,000원 할인 결제하고 받아가세요'),undefined);
 const o=C.blank();let q=C.ingest(o,'[KB Pay] '+h+'쿠팡 승인',N);o.entries[q.rec.id]=q.rec;q=C.ingest(o,'[KB Pay] KB국민카드 1*2* 03/15 11:00 12,500원 쿠팡 승인취소',N);A.equal(q.rec.status,'pending');A.equal(C.original(o,q.rec).amount,12500)}
+// 결제수단 구분
+{const f=(x)=>C.source({method:'카드',card:'',...x});A.deepEqual([f({card:'토스뱅크 체크카드'}),f({card:'KB국민은행'}),f({}),f({card:'KB국민은행',method:'토스'}),f({method:''}),f({method:'현금'})],['토스','국민','카드','토스','','현금']);
+for(const [k,v] of [['점심 9500원 국민','점심|9500|국민'],['점심 9500원 토스','점심|9500|토스'],['커피 4500 국민카드로','커피|4500|국민'],['토스 체크카드 택시 9000원','택시|9000|토스'],['kb카드 빵 3000원','빵|3000|국민'],['점심 9500원 카드','점심|9500|카드'],['국민연금 9000원','국민연금|9000|'],['신발 9000원 토스페이','신발|9000|페이']]){const x=C.say(k,now,{})[0];A.equal([x.memo,x.amount,x.method].join('|'),v,k)}
+const z=C.blank();z.entries.srcaaa={id:'srcaaa',at:now,updatedAt:1,kind:'pay',amount:10,merchant:'가게',memo:'',card:'KB국민은행',method:'카드',cat:'쇼핑',status:'ok',auto:true};const e=C.blank();C.importText(e,C.toCSV(z),now).ops.forEach(o=>C.apply(e,o));A.equal(C.source(e.entries.srcaaa),'국민')}
 // 지난달 비교(같은 날까지)
 const dec=(id,d,a,c)=>{s.entries[id]={id,at:+new Date(2026,11,d,12),updatedAt:1,kind:'pay',amount:a,merchant:'',memo:'',cat:c,status:'ok'}};dec('d1',10,30000,'배달');dec('d2',20,5000,'의료');dec('d3',21,9000,'배달');
 let r=C.report(s,now,0);A.equal(r.same.total,35000);A.equal(r.last.total,44000);A.equal(r.now.total,92000);A.equal(Math.round(r.cats.reduce((a,c)=>a+c.share,0)),100);A(r.cats.some(c=>c.cat==='의료'&&c.prev===5000));A.equal(C.report(s,now,-1).now.total,44000);

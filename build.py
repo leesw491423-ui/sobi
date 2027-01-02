@@ -1,5 +1,5 @@
 # core.js + page.html + native.js → sobi.js
-V='1.7.0'
+V='1.8.0'
 core=open('src/core.js').read(); page=open('src/page.html').read().rstrip(); nat=open('src/native.js').read()
 assert '`' not in page and '${' not in page
 open('sobi.js','w').write(f"""// Variables used by Scriptable.

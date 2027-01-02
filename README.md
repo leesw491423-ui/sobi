@@ -39,7 +39,7 @@ Scriptable 위젯을 추가하고 스크립트로 소비를 고릅니다. 홈 �
       "amount": 9500,
       "cat": "식비 | 카페/간식 | 배달 | 쇼핑 | 구독 | 교통 | 주거/공과금 | 의료 | 기타 | 수입 | null",
       "merchant": "가게", "memo": "메모", "card": "카드 이름",
-      "method": "카드 | 현금 | 이체 | 페이 | 빈 값",
+      "method": "토스 | 국민 | 현금 | 이체 | 카드 | 페이 | 빈 값",
       "status": "ok | pending | dup",
       "auto": false, "fixedId": "선택", "refunded": "선택", "deleted": "선택"
     }

@@ -9,7 +9,7 @@
 // · 이 파일은 자동 업데이트됩니다. 원본은 저장소의 src 폴더에 있습니다.
 
 const APP = '소비';
-const VERSION = '1.7.0';
+const VERSION = '1.8.0';
 const UPDATE_URL = 'https://raw.githubusercontent.com/leesw491423-ui/sobi/main/sobi.js';
 const UPDATE_API = 'https://api.github.com/repos/leesw491423-ui/sobi/contents/sobi.js?ref=main';
 
@@ -18,7 +18,8 @@ const CORE = function () {
   // 카드 알림·직접 입력에서 쓰는 분류. 배달은 따로 관리하려고 식비와 나눠 둡니다.
   const CATS = ['식비', '카페/간식', '배달', '쇼핑', '구독', '교통', '주거/공과금', '의료', '기타'];
   const INCOME = '수입';
-  const METHODS = ['카드', '현금', '이체', '페이'];
+  const PICKS = ['토스', '국민', '현금', '이체']; // 입력 창에서 고르는 결제수단
+  const METHODS = PICKS.concat('카드', '페이'); // 예전 기록에 남은 값까지
   const DEFAULTS = { budget: 100000, startDay: 1, catBudgets: {}, updatedAt: 0 };
   const DUP_MS = 5 * 60 * 1000;
   const BOOKS = ['entries', 'rules', 'fixed', 'wishes'];
@@ -65,6 +66,14 @@ const CORE = function () {
       .replace(/\d{4}[- *]+[\d*]{4}[- *]+[\d*]{4}[- *]+\d{3,4}/g, '[번호 삭제]')
       .replace(/(?<![\d,])(?!\d{4}-\d{1,2}-\d{1,2}(?!\d))\d{2,6}-\d{2,6}-\d{2,8}(?:-\d{1,6})?/g, '[번호 삭제]')
       .replace(/(?<![\d,])\d{10,19}(?![\d,])/g, '[번호 삭제]');
+  }
+
+  // 무엇으로 냈는지: 직접 고른 값이 먼저, 없으면 카드 알림에 적힌 이름으로 구분
+  function source(e) {
+    if (PICKS.includes(e.method)) return e.method;
+    if (/토스/.test(e.card || '')) return '토스';
+    if (/KB|국민/i.test(e.card || '')) return '국민';
+    return e.method || '';
   }
 
   // ── 기간과 예산 ──
@@ -284,7 +293,8 @@ const CORE = function () {
       break;
     }
     let method = '';
-    cut(/\s(체크카드|신용카드|카드|현금|계좌이체|이체|네이버페이|카카오페이|토스페이|삼성페이|애플페이|페이)(?:로|으로)?(?=\s)/, (m) => {
+    cut(/\s(토스뱅크|토스|국민은행|국민|KB)\s?(?:체크|신용)?(?:카드)?(?:로|으로)?(?=\s)/i, (m) => { method = /토스/.test(m[1]) ? '토스' : '국민'; });
+    if (!method) cut(/\s(체크카드|신용카드|카드|현금|계좌이체|이체|네이버페이|카카오페이|토스페이|삼성페이|애플페이|페이)(?:로|으로)?(?=\s)/, (m) => {
       method = /카드/.test(m[1]) ? '카드' : /현금/.test(m[1]) ? '현금' : /이체/.test(m[1]) ? '이체' : '페이';
     });
     const memo = t.replace(/\s+/g, ' ').replace(/^[\s,+·-]+|[\s,+·-]+$/g, '').slice(0, 40);
@@ -457,7 +467,7 @@ const CORE = function () {
       if (/^[=+@-]/.test(x) && !/^-?\d+$/.test(x)) x = "'" + x; // 엑셀에서 수식으로 실행되지 않게
       return /[",\n\r]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x;
     };
-    const rows = live(s).map((e) => [ymd(e.at), hm(e.at), e.kind === 'income' ? '수입' : e.amount < 0 ? '취소' : '지출', e.amount, e.cat, e.merchant, e.memo, e.method || '', e.id]);
+    const rows = live(s).map((e) => [ymd(e.at), hm(e.at), e.kind === 'income' ? '수입' : e.amount < 0 ? '취소' : '지출', e.amount, e.cat, e.merchant, e.memo, source(e), e.id]);
     return '\ufeff' + [HEAD].concat(rows).map((r) => r.map(cell).join(',')).join('\r\n');
   }
   function toJSON(s, now) {
@@ -547,7 +557,7 @@ const CORE = function () {
     return res;
   }
 
-  return { CATS, INCOME, METHODS, DEFAULTS, blank, merge, apply, newId, won, norm, scrub, period, counts, summary, alerts, fixedState, report, detail, scenarios, label, isPay, guess, say, fromQuery, mask, parse, ingest, original, learn, buttons, act, newWish, wishes, wishButtons, ymd, hm, toCSV, toJSON, importText };
+  return { CATS, INCOME, METHODS, DEFAULTS, blank, merge, apply, newId, won, norm, scrub, period, counts, summary, alerts, fixedState, report, detail, scenarios, label, isPay, guess, say, fromQuery, mask, parse, ingest, original, source, PICKS, learn, buttons, act, newWish, wishes, wishButtons, ymd, hm, toCSV, toJSON, importText };
 };
 
 // ───────── 앱 화면 ─────────
@@ -603,6 +613,8 @@ h2{font-size:18px;margin:30px 0 10px}
 .swipe.on .rm{visibility:visible}
 .item span{min-width:0}
 .item em{display:block;font-style:normal;color:var(--dim);font-size:14px}
+.pay{display:inline-block;border-radius:6px;padding:1px 7px;margin-right:7px;font-size:12px;font-weight:700}
+.pay.ts{background:#0a5cff;color:#fff}.pay.kb{background:#ffcc00;color:#2b2200}
 .item div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .item strong{white-space:nowrap}
 .item .in{color:var(--go)}
@@ -719,9 +731,10 @@ function fixCard(x){
   return '<div class="card" data-fix="'+x.f.id+'"><div class="row"><strong>'+esc(x.f.name)+'</strong><strong class="n">'+won(x.f.amount)+'</strong></div><p>'+md(x.due)+' 고정비예요. 결제됐나요?</p><div class="chips"><button data-act="paid">기록하기</button><button class="quiet" data-act="skip">이번 달은 건너뛰기</button></div></div>';
 }
 function itemRow(e){
-  var sub=[e.cat||'',hm(e.at)];if(e.method)sub.push(e.method);if(e.auto)sub.push('자동');
+  var src=Core.source(e),tag=src==='토스'||src==='국민'?'<b class="pay '+(src==='토스'?'ts':'kb')+'">'+src+'</b>':'';
+  var sub=[e.cat||'',hm(e.at)];if(src&&!tag)sub.push(src);if(e.auto)sub.push('자동');
   if(e.memo&&e.merchant)sub.push(name(e)===e.memo?e.merchant:e.memo);
-  return '<div class="swipe"><button class="rm" data-rm="'+e.id+'" tabindex="-1" aria-hidden="true">삭제</button><button class="item" data-id="'+e.id+'"><span><div>'+esc(name(e))+'</div><em>'+esc(sub.join(' · '))+'</em></span><strong class="n'+(e.kind==='income'?' in">+':'">')+won(e.amount)+'</strong></button></div>';
+  return '<div class="swipe"><button class="rm" data-rm="'+e.id+'" tabindex="-1" aria-hidden="true">삭제</button><button class="item" data-id="'+e.id+'"><span><div>'+esc(name(e))+'</div><em>'+tag+esc(sub.join(' · '))+'</em></span><strong class="n'+(e.kind==='income'?' in">+':'">')+won(e.amount)+'</strong></button></div>';
 }
 function rows(list,sums){
   var h='',last='';
@@ -761,7 +774,7 @@ V.home=function(now){
     h+=wl.due.map(function(x){var r=w.remain-x.amount;return '<div class="card" data-wish="'+x.id+'"><div class="row"><strong>'+esc(x.name)+'</strong><strong class="n">'+won(x.amount)+'</strong></div><p class="n">하루가 지났어요. 아직도 사고 싶어요?<br>사면 이번 주 예산'+(r>=0?'이 '+won(r)+' 남아요.':'을 '+won(-r)+' 넘어요.')+'</p><div class="chips">'+Core.wishButtons(x).map(function(b){return '<button data-wact="'+b[1].act+'"'+(b[1].act==='wlater'?' class="quiet"':'')+'>'+b[0]+'</button>'}).join('')+'</div></div>'}).join('');
     h+=wl.wait.map(function(x){var m=Math.max(1,Math.ceil((x.due-now)/6e4));return '<button class="item" data-wid="'+x.id+'"><span><div>'+esc(x.name)+'</div><em>'+(m>=60?Math.floor(m/60)+'시간':m+'분')+' 뒤에 물어볼게요</em></span><strong class="n">'+won(x.amount)+'</strong></button>'}).join('');
   }
-  h+='<h2>최근 내역</h2>'+(ok.length?rows(ok)+'<button class="link" data-tab="list">전체 내역 보기</button>':'<p class="empty">아직 기록이 없어요. + 를 누르고 "점심 9500원 카드"처럼 적어 보세요.</p>');
+  h+='<h2>최근 내역</h2>'+(ok.length?rows(ok)+'<button class="link" data-tab="list">전체 내역 보기</button>':'<p class="empty">아직 기록이 없어요. + 를 누르고 "점심 9500원 토스"처럼 적어 보세요.</p>');
   return h;
 };
 V.list=function(now){
@@ -869,15 +882,15 @@ function head(t,back){return '<div class="top"><strong>'+t+'</strong><button dat
 // 입력 칸을 누를 때 창 높이가 바뀌어도 닫히지 않게, 바깥에서 누르기 시작한 경우에만 닫기
 var out=false;$('veil').addEventListener('pointerdown',function(e){out=e.target===$('veil')});
 $('veil').addEventListener('click',function(e){if(out&&e.target===$('veil'))close()});
-function draft(e,cat){return {e:e,v:e?Math.abs(e.amount):0,cat:cat||(e&&e.cat)||null,neg:!!e&&e.amount<0,inc:!!e&&e.kind==='income',method:e&&e.method||'',at:e?e.at:0,pad:!!e,said:null}}
+function draft(e,cat){return {e:e,v:e?Math.abs(e.amount):0,cat:cat||(e&&e.cat)||null,neg:!!e&&e.amount<0,inc:!!e&&e.kind==='income',method:e?Core.source(e):'',at:e?e.at:0,pad:!!e,said:null}}
 function entry(e,cat){
   ed=draft(e,cat);
   open('<div class="top"><div class="seg"><button data-k2="pay">지출</button><button data-k2="income">수입</button>'+(e?'':'<button data-k2="wish">살까 말까</button>')+'</div><button data-x="close">닫기</button></div>'+
-    '<input id="memo" maxlength="120" autocomplete="off" enterkeyhint="done" aria-label="내용" placeholder="'+(e?(e.merchant?esc(e.merchant)+' — 메모':'메모'):'점심 9500원 카드')+'" value="'+esc(e?e.memo:'')+'"><p class="seen n" id="seen"></p>'+
+    '<input id="memo" maxlength="120" autocomplete="off" enterkeyhint="done" aria-label="내용" placeholder="'+(e?(e.merchant?esc(e.merchant)+' — 메모':'메모'):'점심 9500원 토스')+'" value="'+esc(e?e.memo:'')+'"><p class="seen n" id="seen"></p>'+
     '<p class="amt n" id="amt"></p>'+
     '<div class="plusrow n">'+[1000,5000,10000].map(function(v){return '<button data-add="'+v+'">+'+won(v).slice(0,-1)+'</button>'}).join('')+'</div>'+
     '<div class="pad">'+['1','2','3','4','5','6','7','8','9','00','0','←'].map(function(k){return '<button data-k="'+k+'"'+(k==='←'?' aria-label="지우기"':'')+'>'+k+'</button>'}).join('')+'</div>'+
-    '<div class="opts">'+Core.METHODS.map(function(m){return '<button data-m2="'+m+'">'+m+'</button>'}).join('')+'<input type="date" id="date" aria-label="날짜" max="'+Core.ymd(Date.now())+'" value="'+Core.ymd(ed.at||Date.now())+'"></div>'+
+    '<div class="opts">'+Core.PICKS.map(function(m){return '<button data-m2="'+m+'">'+m+'</button>'}).join('')+'<input type="date" id="date" aria-label="날짜" max="'+Core.ymd(Date.now())+'" value="'+Core.ymd(ed.at||Date.now())+'"></div>'+
     '<div class="chips cats" id="cats"></div>'+
     (e?'<div class="two"><button class="del" data-x="del">삭제</button><button data-x="save">저장</button></div>':'<button class="full" id="reg" data-x="save">등록</button>'));
   draw();
@@ -886,7 +899,7 @@ function draw(){
   if(!$('amt'))return;
   $('amt').textContent=(ed.neg&&ed.v?'-':'')+won(ed.v);$('amt').className='amt n'+(ed.v?'':' zero');
   [].forEach.call($('sheet').querySelectorAll('[data-k2]'),function(b){b.classList.toggle('sel',b.dataset.k2===(ed.wish?'wish':ed.inc?'income':'pay'))});
-  $('sheet').querySelector('.opts').style.display=ed.wish?'none':'';if(!ed.e)$('memo').placeholder=ed.wish?'운동화 59000원':ed.inc?'용돈 10만원':'점심 9500원 카드';
+  $('sheet').querySelector('.opts').style.display=ed.wish?'none':'';if(!ed.e)$('memo').placeholder=ed.wish?'운동화 59000원':ed.inc?'용돈 10만원':'점심 9500원 토스';
   [].forEach.call($('sheet').querySelectorAll('[data-m2]'),function(b){b.classList.toggle('sel',b.dataset.m2===ed.method)});
   $('cats').innerHTML=ed.wish?'<p class="hint sm">적어 두면 24시간 뒤에 다시 물어봐요. 지출에는 넣지 않아요.</p>':ed.inc?'':catBtns(ed.cat);
   if($('reg')){var can=ed.v&&(ed.wish||ed.inc||ed.cat||(ed.said&&ed.said.length>1));$('reg').classList.toggle('wait',!can);$('reg').textContent=ed.wish?'하루 고민하기':ed.v?won(ed.v)+' 등록':'등록'}
